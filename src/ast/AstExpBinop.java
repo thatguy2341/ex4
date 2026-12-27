@@ -1,19 +1,35 @@
 package ast;
 
-import types.*;
 import temp.*;
 import ir.*;
 
+import types.*;
+import symboltable.*;
+
 public class AstExpBinop extends AstExp
 {
-	int op;
+	/*************************************************/
+	/* Operator codes -- use these in the CUP file,  */
+	/* e.g. new AstExpBinop(e1, e2, AstExpBinop.PLUS, line) */
+	/*************************************************/
+	public static final int PLUS   = 0;
+	public static final int MINUS  = 1;
+	public static final int TIMES  = 2;
+	public static final int DIVIDE = 3;
+	public static final int LT     = 4;
+	public static final int GT     = 5;
+	public static final int EQ     = 6;
+	public static final int AND    = 7;
+	public static final int OR     = 8;
+
+	public int op;
 	public AstExp left;
 	public AstExp right;
-	
+
 	/******************/
 	/* CONSTRUCTOR(S) */
 	/******************/
-	public AstExpBinop(AstExp left, AstExp right, int op)
+	public AstExpBinop(AstExp left, AstExp right, int op, int lineNumber)
 	{
 		/******************************/
 		/* SET A UNIQUE SERIAL NUMBER */
@@ -26,32 +42,45 @@ public class AstExpBinop extends AstExp
 		System.out.print("====================== exp -> exp BINOP exp\n");
 
 		/*******************************/
-		/* COPY INPUT DATA MENBERS ... */
+		/* COPY INPUT DATA MEMBERS ... */
 		/*******************************/
 		this.left = left;
 		this.right = right;
 		this.op = op;
+		this.lineNumber = lineNumber;
 	}
-	
+
+	/*********************************/
+	/* CONVERT op to a printable sop */
+	/*********************************/
+	public static String opToString(int op)
+	{
+		switch (op)
+		{
+			case PLUS:   return "+";
+			case MINUS:  return "-";
+			case TIMES:  return "*";
+			case DIVIDE: return "/";
+			case LT:     return "<";
+			case GT:     return ">";
+			case EQ:     return "=";
+			case AND:    return "and";
+			case OR:     return "or";
+			default:     return "?";
+		}
+	}
+
 	/*************************************************/
 	/* The printing message for a binop exp AST node */
 	/*************************************************/
 	public void printMe()
 	{
-		String sop="";
-		
-		/*********************************/
-		/* CONVERT OP to a printable sop */
-		/*********************************/
-		if (op == 0) {sop = "+";}
-		if (op == 1) {sop = "-";}
-		if (op == 3) {sop = "=";}
+		String sop = opToString(op);
 
-		/**********************************/
+		/*************************************/
 		/* AST NODE TYPE = AST BINOP EXP */
-		/*********************************/
+		/*************************************/
 		System.out.print("AST NODE BINOP EXP\n");
-		System.out.format("BINOP EXP(%s)\n",sop);
 
 		/**************************************/
 		/* RECURSIVELY PRINT left + right ... */
@@ -63,9 +92,9 @@ public class AstExpBinop extends AstExp
 		/* PRINT Node to AST GRAPHVIZ DOT file */
 		/***************************************/
 		AstGraphviz.getInstance().logNode(
-                serialNumber,
+				serialNumber,
 			String.format("BINOP(%s)",sop));
-		
+
 		/****************************************/
 		/* PRINT Edges to AST GRAPHVIZ DOT file */
 		/****************************************/
@@ -73,20 +102,117 @@ public class AstExpBinop extends AstExp
 		if (right != null) AstGraphviz.getInstance().logEdge(serialNumber,right.serialNumber);
 	}
 
+	private boolean isSubclass(TypeClass sub, TypeClass sup)
+	{
+		/* Check whether sub inherits directly or indirectly from sup */
+		for (TypeClass curr = sub; curr != null; curr = curr.father)
+		{
+			if (curr == sup || (curr.name != null && curr.name.equals(sup.name)))
+			{
+				return true;
+			}
+		}
+		return false;
+	}
+
 	public Type semantMe()
 	{
+		/* Validate operand types and return the resulting binary expression type */
 		Type t1 = null;
 		Type t2 = null;
 		
 		if (left  != null) t1 = left.semantMe();
 		if (right != null) t2 = right.semantMe();
-		
-		if ((t1 == TypeInt.getInstance()) && (t2 == TypeInt.getInstance()))
+
+		if (t1 == null || t2 == null)
 		{
+			throw new SemanticException(lineNumber);
+		}
+		
+		/* [1] Addition or string concatenation */
+		if (op == PLUS)
+		{
+			if ((t1 == TypeInt.getInstance()) && (t2 == TypeInt.getInstance()))
+			{
+				return TypeInt.getInstance();
+			}
+			if ((t1 == TypeString.getInstance()) && (t2 == TypeString.getInstance()))
+			{
+				return TypeString.getInstance();
+			}
+			throw new SemanticException(lineNumber);
+		}
+
+		/* [2] Integer arithmetic and relational operators */
+		if (op == MINUS || op == TIMES || op == DIVIDE || op == LT || op == GT || op == AND || op == OR)
+		{
+			if ((t1 != TypeInt.getInstance()) || (t2 != TypeInt.getInstance()))
+			{
+				throw new SemanticException(lineNumber);
+			}
+			if (op == DIVIDE && right instanceof AstExpInt)
+			{
+				/* Reject division by constant zero */
+				if (((AstExpInt) right).value == 0)
+				{
+					throw new SemanticException(lineNumber);
+				}
+			}
 			return TypeInt.getInstance();
 		}
-		System.exit(0);
-		return null;
+
+		/* [3] Equality comparison */
+		if (op == EQ)
+		{
+			if (t1 == TypeInt.getInstance() && t2 == TypeInt.getInstance())
+			{
+				return TypeInt.getInstance();
+			}
+			if (t1 == TypeString.getInstance() && t2 == TypeString.getInstance())
+			{
+				return TypeInt.getInstance();
+			}
+			/* Allow nil comparison only with classes, arrays, or nil */
+			if (t1 == TypeNil.getInstance())
+			{
+				if (t2 == TypeNil.getInstance() || t2.isClass() || t2.isArray())
+				{
+					return TypeInt.getInstance();
+				}
+				throw new SemanticException(lineNumber);
+			}
+			if (t2 == TypeNil.getInstance())
+			{
+				if (t1.isClass() || t1.isArray())
+				{
+					return TypeInt.getInstance();
+				}
+				throw new SemanticException(lineNumber);
+			}
+			/* Allow class comparison when one class derives from the other */
+			if (t1.isClass() && t2.isClass())
+			{
+				TypeClass c1 = (TypeClass) t1;
+				TypeClass c2 = (TypeClass) t2;
+				if (isSubclass(c1, c2) || isSubclass(c2, c1))
+				{
+					return TypeInt.getInstance();
+				}
+				throw new SemanticException(lineNumber);
+			}
+			/* Allow array comparison only for the exact same array type */
+			if (t1.isArray() && t2.isArray())
+			{
+				if (t1 == t2)
+				{
+					return TypeInt.getInstance();
+				}
+				throw new SemanticException(lineNumber);
+			}
+			throw new SemanticException(lineNumber);
+		}
+		
+		throw new SemanticException(lineNumber);
 	}
 
 	public Temp irMe()
@@ -98,25 +224,25 @@ public class AstExpBinop extends AstExp
 		if (left  != null) t1 = left.irMe();
 		if (right != null) t2 = right.irMe();
 
-		if (op == 0)
+		if (op == PLUS)
 		{
 			Ir.
 					getInstance().
 					AddIrCommand(new IrCommandBinopAddIntegers(dst,t1,t2));
 		}
-		if (op == 2)
+		if (op == TIMES)
 		{
 			Ir.
 					getInstance().
 					AddIrCommand(new IrCommandBinopMulIntegers(dst,t1,t2));
 		}
-		if (op == 3)
+		if (op == EQ)
 		{
 			Ir.
 					getInstance().
 					AddIrCommand(new IrCommandBinopEqIntegers(dst,t1,t2));
 		}
-		if (op == 4)
+		if (op == LT)
 		{
 			Ir.
 					getInstance().
@@ -124,5 +250,4 @@ public class AstExpBinop extends AstExp
 		}
 		return dst;
 	}
-
 }

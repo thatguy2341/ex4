@@ -1,7 +1,10 @@
 package ast;
 
-import types.*;
 import temp.*;
+import ir.*;
+
+import types.*;
+import symboltable.*;
 
 public class AstStmtList extends AstNode
 {
@@ -64,11 +67,15 @@ public class AstStmtList extends AstNode
 		if (tail != null) AstGraphviz.getInstance().logEdge(serialNumber,tail.serialNumber);
 	}
 	
+
+	/*****************************************************************/
+	/* Semantic check of: stmts -> stmt stmts                        */
+	/*****************************************************************/
 	public Type semantMe()
 	{
 		if (head != null) head.semantMe();
 		if (tail != null) tail.semantMe();
-		
+
 		return null;
 	}
 

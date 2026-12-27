@@ -1,47 +1,70 @@
 package ast;
 
 import temp.*;
+import ir.*;
+
+import types.*;
 
 public class AstStmtCall extends AstStmt
 {
-	/****************/
-	/* DATA MEMBERS */
-	/****************/
-	public AstExpCall callExp;
-	
+	/******************************/
+	/* callExp ;  (used as stmt)  */
+	/******************************/
+	public AstExpCall call;
+
 	/******************/
 	/* CONSTRUCTOR(S) */
 	/******************/
-	public AstStmtCall(AstExpCall callExp)
+	public AstStmtCall(AstExpCall call, int lineNumber)
 	{
 		/******************************/
 		/* SET A UNIQUE SERIAL NUMBER */
 		/******************************/
 		serialNumber = AstNodeSerialNumber.getFresh();
 
-		this.callExp = callExp;
+		/***************************************/
+		/* PRINT CORRESPONDING DERIVATION RULE */
+		/***************************************/
+		System.out.print("====================== stmt -> callExp SEMICOLON\n");
+
+		/*******************************/
+		/* COPY INPUT DATA MEMBERS ... */
+		/*******************************/
+		this.call = call;
+		this.lineNumber = lineNumber;
 	}
-	
+
+	/*******************************************************/
+	/* The printing message for a call statement AST node  */
+	/*******************************************************/
 	public void printMe()
 	{
-		callExp.printMe();
+		System.out.print("AST NODE CALL STMT\n");
 
-		/***************************************/
-		/* PRINT Node to AST GRAPHVIZ DOT file */
-		/***************************************/
+		if (call != null) call.printMe();
+
 		AstGraphviz.getInstance().logNode(
-                serialNumber,
-			String.format("STMT\nCALL"));
-		
-		/****************************************/
-		/* PRINT Edges to AST GRAPHVIZ DOT file */
-		/****************************************/
-		AstGraphviz.getInstance().logEdge(serialNumber,callExp.serialNumber);
+				serialNumber,
+			"STMT\nCALL");
+
+		if (call != null) AstGraphviz.getInstance().logEdge(serialNumber,call.serialNumber);
+	}
+
+	/* Validate the underlying function/method call; statements have no return type */
+	public Type semantMe()
+	{
+		if (call == null)
+		{
+			throw new SemanticException(lineNumber);
+		}
+
+		call.semantMe();
+		return null;
 	}
 
 	public Temp irMe()
 	{
-		if (callExp != null) callExp.irMe();
+		if (call != null) call.irMe();
 
 		return null;
 	}

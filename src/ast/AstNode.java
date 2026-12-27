@@ -1,6 +1,8 @@
 package ast;
 
 import temp.*;
+import ir.*;
+import types.*;
 
 public abstract class AstNode
 {
@@ -10,7 +12,13 @@ public abstract class AstNode
 	/* a graphviz dot format of the AST ...    */
 	/*******************************************/
 	public int serialNumber;
-	
+
+	/*********************************************************/
+	/* The line number of the construct this node represents */
+	/* (needed for error reporting in semantic analysis)     */
+	/*********************************************************/
+	public int lineNumber;
+
 	/***********************************************/
 	/* The default message for an unknown AST node */
 	/***********************************************/
@@ -19,9 +27,11 @@ public abstract class AstNode
 		System.out.print("AST NODE UNKNOWN\n");
 	}
 
-	/*****************************************/
-	/* The default IR action for an AST node */
-	/*****************************************/
+	public Type semantMe()
+	{
+		return null;
+	}
+
 	public Temp irMe()
 	{
 		return null;

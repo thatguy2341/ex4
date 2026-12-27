@@ -1,107 +1,134 @@
 package ast;
 
-import types.*;
-import symboltable.*;
 import temp.*;
 import ir.*;
 
+import types.*;
+import symboltable.*;
 
 public class AstDecVar extends AstDec
 {
-	/****************/
-	/* DATA MEMBERS */
-	/****************/
-	public String type;
+	/*****************************************/
+	/* type name [:= initValue] ;            */
+	/* initValue may be null, an exp, or an  */
+	/* AstExpNew (for "new T" / "new T[e]")  */
+	/*****************************************/
+	public AstType type;
 	public String name;
-	public AstExp initialValue;
-	
+	public AstExp initValue;
+
 	/******************/
 	/* CONSTRUCTOR(S) */
 	/******************/
-	public AstDecVar(String type, String name, AstExp initialValue)
+	public AstDecVar(AstType type, String name, AstExp initValue, int lineNumber)
 	{
 		/******************************/
 		/* SET A UNIQUE SERIAL NUMBER */
 		/******************************/
 		serialNumber = AstNodeSerialNumber.getFresh();
 
+		/***************************************/
+		/* PRINT CORRESPONDING DERIVATION RULE */
+		/***************************************/
+		if (initValue == null) System.out.format("====================== varDec -> type ID( %s ) SEMICOLON\n", name);
+		if (initValue != null) System.out.format("====================== varDec -> type ID( %s ) ASSIGN exp SEMICOLON\n", name);
+
+		/*******************************/
+		/* COPY INPUT DATA MEMBERS ... */
+		/*******************************/
 		this.type = type;
 		this.name = name;
-		this.initialValue = initialValue;
+		this.initValue = initValue;
+		this.lineNumber = lineNumber;
 	}
 
-	/************************************************************/
-	/* The printing message for a variable declaration AST node */
-	/************************************************************/
+	/***************************************************/
+	/* The printing message for a var dec AST node     */
+	/***************************************************/
 	public void printMe()
 	{
-		/****************************************/
-		/* AST NODE TYPE = AST VAR DECLARATION */
-		/***************************************/
-		if (initialValue != null) System.out.format("VAR-DEC(%s):%s := initialValue\n",name,type);
-		if (initialValue == null) System.out.format("VAR-DEC(%s):%s                \n",name,type);
+		System.out.format("AST NODE VAR DEC( %s )\n", name);
 
-		/**************************************/
-		/* RECURSIVELY PRINT initialValue ... */
-		/**************************************/
-		if (initialValue != null) initialValue.printMe();
+		if (type      != null) type.printMe();
+		if (initValue != null) initValue.printMe();
 
-		/**********************************/
-		/* PRINT to AST GRAPHVIZ DOT file */
-		/**********************************/
 		AstGraphviz.getInstance().logNode(
-                serialNumber,
-			String.format("VAR\nDEC(%s)\n:%s",name,type));
+				serialNumber,
+			String.format("VAR\nDEC\n(%s)", name));
 
-		/****************************************/
-		/* PRINT Edges to AST GRAPHVIZ DOT file */
-		/****************************************/
-		if (initialValue != null) AstGraphviz.getInstance().logEdge(serialNumber,initialValue.serialNumber);
-			
+		if (type      != null) AstGraphviz.getInstance().logEdge(serialNumber,type.serialNumber);
+		if (initValue != null) AstGraphviz.getInstance().logEdge(serialNumber,initValue.serialNumber);
 	}
 
+	/*****************************************************************/
+	/* Semantic check of: type name; || type name = initValue;       */
+	/*****************************************************************/
 	public Type semantMe()
 	{
-		Type t;
-	
-		/****************************/
-		/* [1] Check If Type exists */
-		/****************************/
-		t = SymbolTable.getInstance().find(type);
-		if (t == null)
+		SymbolTable st = SymbolTable.getInstance();
+
+		/*************************************************************/
+		/* [1] Type for variable cannot be void 				    */
+		/*************************************************************/
+		Type t = type.semantMe();
+		if (t == TypeVoid.getInstance())
 		{
-			System.out.format(">> ERROR [%d:%d] non existing type %s\n",2,2,type);
-			System.exit(0);
-		}
-		
-		/**************************************/
-		/* [2] Check That Name does NOT exist */
-		/**************************************/
-		if (SymbolTable.getInstance().find(name) != null)
-		{
-			System.out.format(">> ERROR [%d:%d] variable %s already exists in scope\n",2,2,name);				
+			throw new SemanticException(lineNumber, "variable of type void");
 		}
 
-		/************************************************/
-		/* [3] Enter the Identifier to the Symbol Table */
-		/************************************************/
-		SymbolTable.getInstance().enter(name,t);
+		/*************************************************************/
+		/* [2] The name must be new in the CURRENT scope only.    */
+		/*************************************************************/
+		if (st.isDeclaredInCurrentScope(name))
+		{
+			throw new SemanticException(lineNumber, "variable already exists in scope");
+		}
+
+		/*************************************************************/
+		/* [3] A FIELD (directly in a class body, not inside one of  */
+		/*     its methods) may not reuse the name of an inherited   */
+		/*     field or method. 									 */
+		/*************************************************************/
+		TypeClass cls = st.currentClass();
+		if (cls != null && st.currentFunction() == null && /*  == If we are in a class body, not inside a method: */
+			st.lookupInheritedMember(cls, name) != null)
+		{
+			throw new SemanticException(lineNumber, "field shadows an inherited member");
+		}
+
+		/***************************************************************/
+		/* [4] The initial value must be assignable to the type. It is */
+		/*      checked BEFORE the name is declared into symbol table  */
+		/***************************************************************/
+		if (initValue != null)
+		{
+			Type initType = initValue.semantMe();
+			if (initType == null || !initType.isTypeOf(t))
+			{
+				throw new SemanticException(lineNumber, "variable initialization type mismatch");
+			}
+		}
+
+		/*************************************************************/
+		/* [5] Enter the name. enterVariable picks the right kind by */
+		/*     itself: GLOBAL_VAR / FIELD / LOCAL_VAR.               */
+		/*************************************************************/
+		st.enterVariable(name, t);
 
 		/************************************************************/
-		/* [4] Return value is irrelevant for variable declarations */
+		/* [6] Return value is irrelevant for variable declarations */
 		/************************************************************/
-		return null;		
+		return null;
 	}
 
 	public Temp irMe()
 	{
 		Ir.getInstance().AddIrCommand(new IrCommandAllocate(name));
 
-		if (initialValue != null)
+		if (initValue != null)
 		{
-			Ir.getInstance().AddIrCommand(new IrCommandStore(name,initialValue.irMe()));
+			Ir.getInstance().AddIrCommand(new IrCommandStore(name,initValue.irMe()));
 		}
 		return null;
 	}
-	
 }

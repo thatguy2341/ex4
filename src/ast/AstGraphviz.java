@@ -1,5 +1,8 @@
 package ast;
 
+import temp.*;
+import ir.*;
+
 import java.io.PrintWriter;
 
 public class AstGraphviz

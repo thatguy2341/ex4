@@ -1,12 +1,14 @@
 package ast;
 
+import temp.*;
+import ir.*;
+
 import types.*;
+import symboltable.*;
 
 public abstract class AstExp extends AstNode
 {
-	/***********************************************/
-	/* The default semantic action for an AST node */
-	/***********************************************/
+
 	public Type semantMe()
 	{
 		return null;
