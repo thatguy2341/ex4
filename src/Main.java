@@ -2,7 +2,10 @@
 import java.io.*;
 import java.io.PrintWriter;
 import java_cup.runtime.Symbol;
+import java.util.*;
 import ast.*;
+import ir.*;
+import analysis.*;
 
 public class Main
 {
@@ -60,15 +63,21 @@ public class Main
 			/**********************/
 			ast.irMe();
 
-			/* TODO: build CFG from Ir.getInstance(), run the analysis, write "!OK" or the sorted names */
-			
-			/*************************/
-			/* [9] Close output file */
-			/*************************/
+			/**********************************************/
+			/* [9] Analyse the IR and write the result ... */
+			/**********************************************/
+			UninitAnal analysis = new UninitAnal(new Cfg(Ir.getInstance().getCommands()));
+			analysis.run(); // run the analysis and get the in of each node for the appropriate attribute.
+			TreeSet<String> errors = analysis.errors(); // find errors, using the calculated ins.
+			fileWriter.print(errors.isEmpty() ? "!OK" : String.join("\n", errors));
+
+			/**************************/
+			/* [10] Close output file */
+			/**************************/
 			fileWriter.close();
 
 			/**************************************/
-			/* [10] Finalize AST GRAPHIZ DOT file */
+			/* [11] Finalize AST GRAPHIZ DOT file */
 			/**************************************/
 			if (DEBUG_AST) AstGraphviz.getInstance().finalizeFile();
     	}
