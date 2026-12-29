@@ -22,4 +22,7 @@ public class IRcommandConstInt extends IrCommand
 		this.t = t;
 		this.value = value;
 	}
+
+	public Temp getT()   { return t; }
+	public int getValue() { return value; }
 }

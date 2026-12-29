@@ -22,4 +22,7 @@ public class IrCommandLoad extends IrCommand
 		this.dst      = dst;
 		this.varName = varName;
 	}
+
+	public Temp getDst()       { return dst; }
+	public String getVarName() { return varName; }
 }

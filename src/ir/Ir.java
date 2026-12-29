@@ -6,6 +6,7 @@ package ir;
 /*******************/
 /* GENERAL IMPORTS */
 /*******************/
+import java.util.*;
 
 /*******************/
 /* PROJECT IMPORTS */
@@ -63,5 +64,19 @@ public class Ir
 			instance = new Ir();
 		}
 		return instance;
+	}
+
+	/*********************************************/
+	/* All Ir commands, in program order         */
+	/*********************************************/
+	public List<IrCommand> getCommands()
+	{
+		List<IrCommand> cmds = new ArrayList<IrCommand>();
+		if (head != null) cmds.add(head);
+		for (IrCommandList it = tail; it != null; it = it.tail)
+		{
+			cmds.add(it.head);
+		}
+		return cmds;
 	}
 }

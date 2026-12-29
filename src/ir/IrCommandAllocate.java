@@ -19,4 +19,6 @@ public class IrCommandAllocate extends IrCommand
 	{
 		this.varName = varName;
 	}
+
+	public String getVarName() { return varName; }
 }

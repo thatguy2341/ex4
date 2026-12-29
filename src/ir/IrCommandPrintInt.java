@@ -20,4 +20,6 @@ public class IrCommandPrintInt extends IrCommand
 	{
 		this.t = t;
 	}
+
+	public Temp getT() { return t; }
 }

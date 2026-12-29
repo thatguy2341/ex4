@@ -22,4 +22,7 @@ public class IrCommandJumpIfEqToZero extends IrCommand
 		this.t          = t;
 		this.labelName = labelName;
 	}
+
+	public Temp getT()           { return t; }
+	public String getLabelName() { return labelName; }
 }

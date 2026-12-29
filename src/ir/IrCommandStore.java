@@ -22,4 +22,7 @@ public class IrCommandStore extends IrCommand
 		this.src      = src;
 		this.varName = varName;
 	}
+
+	public String getVarName() { return varName; }
+	public Temp getSrc()       { return src; }
 }
