@@ -67,10 +67,27 @@ public class AstDecList extends AstNode
 		return null;
 	}
 
+	/* Two passes: emit global variables first in source order,
+	 * then emit all remaining declarations such as functions. */
 	public Temp irMe()
 	{
-		if (head != null) head.irMe();
-		if (tail != null) tail.irMe();
+		/* Pass 1: global variables */
+		for (AstDecList it = this; it != null; it = it.tail)
+		{
+			if (it.head instanceof AstDecVar)
+			{
+				it.head.irMe();
+			}
+		}
+
+		/* Pass 2: remaining declarations */
+		for (AstDecList it = this; it != null; it = it.tail)
+		{
+			if (it.head != null && !(it.head instanceof AstDecVar))
+			{
+				it.head.irMe();
+			}
+		}
 
 		return null;
 	}
