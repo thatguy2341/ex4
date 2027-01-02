@@ -248,6 +248,27 @@ public class AstExpBinop extends AstExp
 					getInstance().
 					AddIrCommand(new IrCommandBinopLtIntegers(dst,t1,t2));
 		}
+		/* Integer subtraction */
+		if (op == MINUS)
+		{
+			Ir.
+					getInstance().
+					AddIrCommand(new IrCommandBinopSubIntegers(dst, t1, t2));
+		}
+		/* Integer division */
+		if (op == DIVIDE)
+		{
+			Ir.
+					getInstance().
+					AddIrCommand(new IrCommandBinopDivIntegers(dst, t1, t2));
+		}
+		/* Reuse LT with swapped operands: (t1 > t2) is equivalent to (t2 < t1) */
+		if (op == GT)
+		{
+			Ir.
+					getInstance().
+					AddIrCommand(new IrCommandBinopLtIntegers(dst, t2, t1));
+		}
 		return dst;
 	}
 }

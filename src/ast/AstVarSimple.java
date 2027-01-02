@@ -12,6 +12,10 @@ public class AstVarSimple extends AstVar
 	/* simple variable name */
 	/************************/
 	public String name;
+
+	/* Unique IR variable name in name#k format, where k is 
+	a running ID that distinguishes shadowed variables */
+	public String irName;
 	
 	/******************/
 	/* CONSTRUCTOR(S) */
@@ -71,13 +75,16 @@ public class AstVarSimple extends AstVar
 		{
 			throw new SemanticException(lineNumber);
 		}
+		/* Store the unique IR name from the symbol table for shadowing support */
+		this.irName = e.irName;
 		return e.type;
 	}
 
 	public Temp irMe()
 	{
 		Temp t = TempFactory.getInstance().getFreshTemp();
-		Ir.getInstance().AddIrCommand(new IrCommandLoad(t,name));
+		/* Load using the unique IR name so shadowed variables stay distinct */
+		Ir.getInstance().AddIrCommand(new IrCommandLoad(t, irName));
 		return t;
 	}
 }
