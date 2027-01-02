@@ -104,7 +104,11 @@ public class AstStmtWhile extends AstStmt
 		/*******************/
 		/* [5] body.IRme() */
 		/*******************/
-		body.irMe();
+		/* Guard against an empty loop body */
+		if (body != null)
+		{
+			body.irMe();
+		}
 
 		/******************************/
 		/* [6] Jump to the loop entry */

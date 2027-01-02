@@ -91,5 +91,51 @@ public class AstStmtIf extends AstStmt
 
 		/* [5] Return value is irrelevant for if statement */
 		return null;	
-	}	
+	}
+
+	public Temp irMe()
+	{
+		/* Evaluate the condition expression into a temp */
+		Temp condTemp = cond.irMe();
+
+		if (elseBody == null)
+		{
+			/* Plain if: create an end label and skip the body if cond == 0 */
+			String labelEnd = IrCommand.getFreshLabel("end_if");
+
+			Ir.getInstance().AddIrCommand(new IrCommandJumpIfEqToZero(condTemp, labelEnd));
+
+			if (body != null)
+			{
+				body.irMe();
+			}
+
+			Ir.getInstance().AddIrCommand(new IrCommandLabel(labelEnd));
+		}
+		else
+		{
+			/* If-else: create labels for the else branch and the merge point */
+			String labelElse = IrCommand.getFreshLabel("else");
+			String labelEnd  = IrCommand.getFreshLabel("end_if");
+
+			/* Jump to the else branch when the condition evaluates to 0 */
+			Ir.getInstance().AddIrCommand(new IrCommandJumpIfEqToZero(condTemp, labelElse));
+
+			if (body != null)
+			{
+				body.irMe();
+			}
+
+			/* Skip the else branch after executing the then branch */
+			Ir.getInstance().AddIrCommand(new IrCommandJumpLabel(labelEnd));
+
+			/* Emit the else branch and place the merge label after both branches */
+			Ir.getInstance().AddIrCommand(new IrCommandLabel(labelElse));
+			elseBody.irMe();
+
+			Ir.getInstance().AddIrCommand(new IrCommandLabel(labelEnd));
+		}
+
+		return null;
+	}
 }
