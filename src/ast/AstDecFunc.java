@@ -16,6 +16,8 @@ public class AstDecFunc extends AstDec
 	public String name;
 	public AstParamList params;
 	public AstStmtList body;
+	/* Holds the end label of the function currently being translated to IR */
+	public static String currentEndLabel = null;
 
 	/******************/
 	/* CONSTRUCTOR(S) */
@@ -149,11 +151,22 @@ public class AstDecFunc extends AstDec
 
 	public Temp irMe()
 	{
+		/* Reserve a unique exit label for return statements in this function */
+		currentEndLabel = IrCommand.getFreshLabel("end_" + name);
+
+		/* Entry label for the function */
 		Ir.
 				getInstance().
 				AddIrCommand(new IrCommandLabel(name));
+
 		if (body != null) body.irMe();
 
+		/* Exit label for the function */
+		Ir.
+				getInstance().
+				AddIrCommand(new IrCommandLabel(currentEndLabel));
+
+		currentEndLabel = null;
 		return null;
 	}
 }

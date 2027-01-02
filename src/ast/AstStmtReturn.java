@@ -99,4 +99,23 @@ public class AstStmtReturn extends AstStmt
 		}
 		return null;
 	}
+
+	public Temp irMe()
+	{
+		/* Evaluate return expression if present */
+		if (exp != null)
+		{
+			exp.irMe();
+		}
+
+		/* Jump to the exit label of the enclosing function */
+		if (AstDecFunc.currentEndLabel != null)
+		{
+			Ir.
+					getInstance().
+					AddIrCommand(new IrCommandJumpLabel(AstDecFunc.currentEndLabel));
+		}
+
+		return null;
+	}
 }
