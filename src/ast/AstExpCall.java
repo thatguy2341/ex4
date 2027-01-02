@@ -197,11 +197,11 @@ public class AstExpCall extends AstExp
 
 	public Temp irMe()
 	{
-		Temp t = null;
-
-		if (args != null) { t = args.head.irMe(); }
-
-		Ir.getInstance().AddIrCommand(new IrCommandPrintInt(t));
+		if (object == null && "PrintInt".equals(funcName) && args != null && args.head != null)
+		{
+			Temp t = args.head.irMe();
+			Ir.getInstance().AddIrCommand(new IrCommandPrintInt(t));
+		}
 
 		return null;
 	}
