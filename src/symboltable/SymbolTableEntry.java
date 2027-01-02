@@ -51,6 +51,9 @@ public class SymbolTableEntry
 	public ScopeKind scopeKind;
 	public Type owner;
 
+	/* Unique name used in IR to distinguish shadowed variables ("x#0", "x#1"...) */
+	public String irName;
+
 	
 	/******************/
 	/* CONSTRUCTOR(S) */

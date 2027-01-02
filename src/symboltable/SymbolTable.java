@@ -28,6 +28,9 @@ public class SymbolTable
 	private SymbolTableEntry top;
 	private int topIndex = 0;
 
+	/* Monotonic counter for unique variable IDs (never decremented on endScope) */
+	private int nextVarId = 0;
+
 	/* members (fields and methods) of every class, kept after its scope is closed */
 	private HashMap<TypeClass, HashMap<String, SymbolTableEntry>> classMembers =
 		new HashMap<TypeClass, HashMap<String, SymbolTableEntry>>();
@@ -71,6 +74,11 @@ public class SymbolTable
 		/* [3] Prepare a new symbol table entry with name, type, next and prevtop */
 		/**************************************************************************/
 		SymbolTableEntry e = new SymbolTableEntry(name,t,hashValue,next,top, topIndex++, kind, scopeKind, owner);
+		/* Assign a unique IR name only to variables, matching UninitAnal's "name#k" format */
+		if (kind != null && kind.isVariable())
+		{
+			e.irName = name + "#" + (nextVarId++);
+		}
 
 		/**********************************************/
 		/* [4] Update the top of the symbol table ... */
