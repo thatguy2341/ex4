@@ -16,6 +16,8 @@ public class AstDecVar extends AstDec
 	public AstType type;
 	public String name;
 	public AstExp initValue;
+	/* Unique IR variable name in name#k format, assigned during semantic analysis */
+	public String irName;
 
 	/******************/
 	/* CONSTRUCTOR(S) */
@@ -114,6 +116,9 @@ public class AstDecVar extends AstDec
 		/*     itself: GLOBAL_VAR / FIELD / LOCAL_VAR.               */
 		/*************************************************************/
 		st.enterVariable(name, t);
+		/* Fetch the newly entered symbol table entry to keep its unique IR name */
+		SymbolTableEntry e = st.lookupInCurrentScope(name);
+		this.irName = e.irName;
 
 		/************************************************************/
 		/* [6] Return value is irrelevant for variable declarations */
@@ -123,11 +128,13 @@ public class AstDecVar extends AstDec
 
 	public Temp irMe()
 	{
-		Ir.getInstance().AddIrCommand(new IrCommandAllocate(name));
+		/* Allocate using the unique IR name so shadowed variables stay distinct */
+		Ir.getInstance().AddIrCommand(new IrCommandAllocate(irName));
 
 		if (initValue != null)
 		{
-			Ir.getInstance().AddIrCommand(new IrCommandStore(name,initValue.irMe()));
+			/* Evaluate initValue first, then store its result into irName */
+			Ir.getInstance().AddIrCommand(new IrCommandStore(irName, initValue.irMe()));
 		}
 		return null;
 	}

@@ -161,9 +161,10 @@ public class AstStmtAssign extends AstStmt
 	public Temp irMe()
 	{
 		Temp src = exp.irMe();
+		/* Store into the target variable using its unique IR name */
 		Ir.
 				getInstance().
-				AddIrCommand(new IrCommandStore(((AstVarSimple) var).name,src));
+				AddIrCommand(new IrCommandStore(((AstVarSimple) var).irName, src));
 
 		return null;
 	}
